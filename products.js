@@ -361,22 +361,21 @@ window.PRODUCTS = [
   {
     "id": 15,
     "name": "Caneca com Alça e Interior Colorido de Coração",
-    "price": "R$ 42,90",
+    "price": "R$ 49,90",
     "page": 21,
     "category": "Canecas & Kits",
-    "image": "colorida-alca-coracao-capa.webp",
+    "image": "colorida-coracao-rachel-verde.webp",
     "pageImage": "pagina-21.webp",
     "tiers": [
       {
         "qty": 10,
-        "price": "R$ 36,90",
+        "price": "R$ 43,90",
         "label": "A partir de 10 peças"
       }
     ],
     "description": "1 CANECA DE ALÇA DE CORAÇÃO COLORIDA (ROSA, PRETA, VERMELHA,VERDE E AMARELA) CERÂMICA/ 325ML",
     "gallery": [
-      "colorida-alca-coracao-rosa.webp",
-      "colorida-alca-coracao-embalagens.webp"
+      "colorida-coracao-murilo-azul.webp"
     ]
   },
   {
