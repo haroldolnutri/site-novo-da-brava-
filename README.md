@@ -1,50 +1,44 @@
-# Brava Canecas — Catálogo digital (versão premium 2.0)
+# Brava Canecas — Catálogo digital (versão 3.0)
 
-Catálogo mobile-first totalmente responsivo, com busca, filtros por categoria,
-ordenação, favoritos (salvos no navegador) e pedido direto pelo WhatsApp.
+Site estático (HTML, CSS e JavaScript puros), pronto para GitHub Pages.
+Domínio: `www.bravacanecas.com.br` (arquivo `CNAME`).
 
-## Estrutura
-- `index.html` — página do catálogo (hero, busca, filtros, grade de produtos)
-- `produto.html` — página individual de cada produto, com relacionados e
-  barra fixa de pedido no mobile
-- `products.js` — banco de dados dos produtos (não precisa editar HTML/CSS
-  para adicionar itens — basta adicionar um objeto novo neste arquivo)
-- `site.js` — utilitários compartilhados (favoritos, link do WhatsApp, toast)
-- `app.js` — lógica da página de catálogo
-- `product.js` — lógica da página de produto
-- `styles.css` — identidade visual e responsividade (mobile → tablet → desktop)
-- `assets/` — imagens dos produtos e páginas do catálogo original
+## Arquivos
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | Página inicial: banner, categorias, destaques, presentes, novidades, catálogo completo e como pedir |
+| `produto.html` | Página de cada produto (`produto.html?id=N`) |
+| `products.js` | **Produtos e preços.** É o único arquivo a editar para mudar o catálogo |
+| `config.js` | **Vitrine:** banner, destaques, sugestões de presente, categorias, faixas de preço |
+| `site.js` | Núcleo: busca inteligente, cartões, visão rápida, ampliação de fotos, menu, favoritos |
+| `app.js` / `product.js` | Lógica da página inicial / da página de produto |
+| `styles.css` | Todo o visual (mobile first) |
+| `tools/gerar-sitemap.js` | Gera o `sitemap.xml` (rode após adicionar produtos) |
+| `assets/` | Fotos |
 
-## Novidades desta versão
-- Visual renovado (tipografia Fraunces + Manrope, paleta terracota/creme)
-- Busca instantânea, ordenação por preço/nome e contagem de resultados
-- Filtro por categoria com contadores + filtro de favoritos
-- Favoritos salvos no navegador (não precisa de login)
-- Grade de produtos 100% fluida (2 colunas no celular até 5 no desktop)
-- Página de produto com produtos relacionados, botão de compartilhar e
-  barra fixa de pedido no rodapé (mobile)
-- Botão flutuante do WhatsApp + "voltar ao topo"
-- Acessibilidade: navegação por teclado, textos alternativos, área de toque
-  ampliada e respeito a "reduzir movimento"
+## Adicionar ou mudar um produto
+1. Coloque a foto em `assets/` (de preferência `.webp`, 600 px de largura).
+2. Em `products.js`, copie um produto existente, troque `id` (número novo, nunca repetido), `name`, `price`, `category`, `image`, `tiers` (preços por quantidade) e `description`. `gallery` (fotos extras) é opcional.
+3. Ele aparece sozinho no catálogo, na busca e nas **Novidades** (as 4 últimas ids).
+4. Opcional: rode `node tools/gerar-sitemap.js` para atualizar o `sitemap.xml`.
 
-## Adicionar um novo produto
-Edite `products.js` e acrescente um objeto ao array `PRODUCTS`, seguindo o
-mesmo formato dos existentes (`name`, `price`, `category`, `image`, `tiers`,
-`description`, e opcionalmente `gallery` para fotos extras). A imagem deve
-estar dentro da pasta `assets/`.
+## Mudar a vitrine (`config.js`)
+- `hero`: fotos do banner (uma por linha, com `productId` ou `href`).
+- `destaques`: ids dos produtos em destaque, na ordem desejada.
+- `novidades`: `{ ultimos: 4 }` ou `{ ids: [72, 71] }`.
+- `presentes`: sugestões por ocasião (`maxPreco`, `categoria` ou `busca` por palavras).
+- `categorias` e `ordemCategorias`: foto de capa e ordem dos botões.
+- `artesUrl`: link do catálogo de artes (Canva).
 
-> O painel administrativo (`admin.html`) foi removido do projeto por
-> segurança — como o site é estático (sem servidor/banco de dados), qualquer
-> arquivo aqui dentro fica público assim que o repositório vai pro GitHub, e
-> não existe forma de proteger de verdade um painel de edição num site desse
-> tipo. Editar `products.js` direto é o jeito seguro de manter o catálogo.
+## Recursos
+- Busca inteligente: ignora acentos, entende sinônimos (casal = namorados, café = coador), tolera erros de digitação e entende preço ("até 50", "acima de 100").
+- Filtros por categoria, faixa de preço, favoritos e sugestões de presente; ordenação (padrão: menor preço).
+- Visão rápida de cada produto e ampliação das fotos (zoom e deslizar).
+- Favoritos salvos no navegador do cliente (os já salvos continuam valendo).
+- Pedido pelo WhatsApp com mensagem pronta, em todos os cartões e páginas.
+- SEO: títulos e descrições por produto, dados estruturados (schema.org), `sitemap.xml` e `robots.txt`.
+- Acessibilidade: navegação por teclado, foco visível, leitores de tela, respeita "reduzir movimento".
 
-## Catálogo de artes
-O link "Catálogo de artes" aparece só na página de cada produto (dentro do
-painel de detalhes e no rodapé de `produto.html`) e leva ao Canva com os
-modelos de personalização: `https://canva.link/ahxp8y3r3so7f2g`. Para trocar
-esse link no futuro, procure por essa URL em `product.js` e `produto.html`.
-
-## Publicação no GitHub Pages
-Envie todo o conteúdo para a raiz do repositório e ative Pages usando a
-branch principal / root.
+## Publicação
+Envie todo o conteúdo para a raiz do repositório e ative o GitHub Pages (branch principal, pasta raiz).
+Ao alterar `styles.css`, `site.js` etc., aumente o número depois de `?v=` nos arquivos `.html` para o navegador baixar a versão nova.

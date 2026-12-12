@@ -1,152 +1,314 @@
 /* ============================================================
-   BRAVA CANECAS — catálogo (index.html)
+   BRAVA CANECAS — página inicial (index.html)
+   Banner, categorias, destaques, presentes, novidades e catálogo
+   completo com busca, filtros, ordenação e "mostrar mais".
    ============================================================ */
 
 (() => {
-  const { esc, idOf, isFavorite, toggleFavorite, waLink, qtyTiers, heartIcon, toast } = Brava;
+  Brava.init();
+  const { esc, I, CFG, PRODUCTS, priceNum, byId, cardHtml, search, occasionProducts, categoryList } = Brava;
+  const $ = (s) => document.querySelector(s);
+  const PAGE = 24;
 
-  const grid = document.querySelector('#grid');
-  const q = document.querySelector('#q');
-  const searchBox = document.querySelector('#searchBox');
-  const clearBtn = document.querySelector('#clearSearch');
-  const chipRow = document.querySelector('#chips');
-  const count = document.querySelector('#count');
-  const empty = document.querySelector('#empty');
-  const sortSelect = document.querySelector('#sort');
+  /* ---------- ícones da faixa de confiança ---------- */
+  $('#icoHeart').innerHTML = I.heart(false);
+  $('#icoPen').innerHTML = I.pen;
+  $('#icoGift').innerHTML = I.gift;
+  $('#icoWa').innerHTML = I.wa;
+  $('#statTotal').textContent = PRODUCTS.length;
+  $('#artesLink').href = CFG.artesUrl;
+  $('#ctaWa').href = Brava.waGeneric('Olá! Vi o catálogo da Brava Canecas e gostaria de ajuda para escolher meu presente.');
+  $('#emptyWa').href = Brava.waGeneric('Olá! Não encontrei o que procurava no catálogo da Brava Canecas. Podem me ajudar?');
 
-  const categories = ['Todos', ...new Set(PRODUCTS.map((p) => p.category))];
+  /* ============================================================
+     BANNER PRINCIPAL (vitrine rotativa)
+     ============================================================ */
+  const heroEl = $('#heroSlides');
+  const badge = $('#heroBadge');
+  const dots = $('#heroDots');
+  const slides = CFG.hero || [];
+  let cur = 0, timer = null;
 
-  const state = {
-    active: 'Todos',
-    showFavorites: false,
-    term: '',
-    sort: 'relevancia',
-  };
+  function initHero() {
+    if (!slides.length) return;
+    slides.slice(1).forEach((s, idx) => {
+      const im = document.createElement('img');
+      im.className = 'hero-slide';
+      im.dataset.slideIndex = String(idx + 1);
+      im.dataset.heroImage = s.image;
+      im.src = Brava.img(s.image); im.alt = s.alt || '';
+      im.loading = 'lazy'; im.decoding = 'async'; im.width = 1080; im.height = 1350;
+      heroEl.appendChild(im);
+    });
+    const all = [...heroEl.querySelectorAll('.hero-slide')];
+    dots.innerHTML = slides.length > 1 ? slides.map((s, i) => `<button type="button" class="${i ? '' : 'on'}" aria-label="Ver destaque ${i + 1}: ${esc(s.label || '')}" aria-current="${i ? 'false' : 'true'}"></button>`).join('') : '';
+    const dotBtns = [...dots.querySelectorAll('button')];
 
-  const priceNumber = (str) => Number(String(str).replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+    function show(i) {
+      cur = (i + slides.length) % slides.length;
+      all.forEach((el, k) => el.classList.toggle('on', k === cur));
+      dotBtns.forEach((b, k) => { b.classList.toggle('on', k === cur); b.setAttribute('aria-current', String(k === cur)); });
+      const s = slides[cur];
+      const p = s.productId != null ? byId(s.productId) : null;
+      badge.hidden = false;
+      badge.href = p ? `produto.html?id=${p.id}` : (s.href || '#catalogo');
+      badge.innerHTML = `<small>${esc(s.label || '')}</small>${p ? `<strong>${esc(p.name)}</strong><span>${esc(p.price)}</span>` : '<strong>Ver kits</strong>'}`;
+    }
+    function play() {
+      stop();
+      if (slides.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      timer = setInterval(() => show(cur + 1), 6500);
+    }
+    function stop() { clearInterval(timer); timer = null; }
 
-  function countFor(cat) {
-    return PRODUCTS.filter((p) => p.category === cat).length;
+    dotBtns.forEach((b, i) => { b.onclick = () => { show(i); play(); }; });
+    const card = $('.hero-card');
+    card.addEventListener('mouseenter', stop);
+    card.addEventListener('mouseleave', play);
+    card.addEventListener('focusin', stop);
+    card.addEventListener('focusout', play);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
+    show(0); play();
+  }
+
+  /* ============================================================
+     SEÇÕES DA VITRINE
+     ============================================================ */
+  function renderCategories() {
+    $('#catGrid').innerHTML = categoryList().map((c) => {
+      const items = PRODUCTS.filter((p) => p.category === c);
+      const conf = (CFG.categorias || {})[c] || {};
+      const cover = byId(conf.capa) || items[0];
+      const from = Math.min(...items.map((p) => priceNum(p.price)));
+      const fromTxt = items.find((p) => priceNum(p.price) === from).price;
+      return `
+        <a class="cat-tile reveal" href="index.html?cat=${encodeURIComponent(c)}#catalogo">
+          <img src="${Brava.img(cover.image)}" alt="" loading="lazy" decoding="async" width="600" height="750">
+          <span class="cat-info">
+            <strong>${esc(c)}</strong>
+            <small>${esc(conf.texto || `${items.length} modelos`)}</small>
+            <em>${items.length} modelos, a partir de ${esc(fromTxt)}</em>
+          </span>
+        </a>`;
+    }).join('');
+  }
+
+  function renderRail(sel, list, badgeText) {
+    const el = $(sel);
+    el.innerHTML = list.map((p) => cardHtml(p, badgeText ? { badge: badgeText } : {})).join('');
+  }
+
+  let giftActive = (CFG.presentes || [])[0]?.id;
+  function renderGifts() {
+    const rules = CFG.presentes || [];
+    if (!rules.length) { $('#presentes').hidden = true; return; }
+    $('#giftTabs').innerHTML = rules.map((r) => `<button type="button" role="tab" class="chip ${r.id === giftActive ? 'on' : ''}" aria-selected="${r.id === giftActive}" data-gift="${r.id}">${esc(r.titulo)}</button>`).join('');
+    const rule = rules.find((r) => r.id === giftActive) || rules[0];
+    const list = occasionProducts(rule);
+    $('#giftPanel').innerHTML = `
+      <div class="gift-head">
+        <p>${esc(rule.texto || '')}</p>
+        <button type="button" class="link-more" data-gift-all="${rule.id}">Ver todos (${list.length})</button>
+      </div>
+      <div class="rail">${list.slice(0, 4).map((p) => cardHtml(p)).join('')}</div>`;
+    Brava.reveal();
+  }
+  $('#giftTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gift]');
+    if (b) { giftActive = b.dataset.gift; renderGifts(); }
+  });
+  $('#giftPanel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gift-all]');
+    if (b) route({ occasion: b.dataset.giftAll }, true);
+  });
+
+  /* ============================================================
+     CATÁLOGO COMPLETO
+     ============================================================ */
+  const state = { cat: 'Todos', term: '', fav: false, faixa: '', occasion: '', sort: 'menor', touched: false, page: 1 };
+  const faixas = CFG.faixasPreco || [];
+  const q = $('#q'), sortSel = $('#sort'), faixaSel = $('#faixa');
+
+  faixaSel.innerHTML = `<option value="">Todos os preços</option>${faixas.map((f, i) => `<option value="${i}">${esc(f[0])}</option>`).join('')}`;
+
+  function readUrl(url) {
+    const sp = url.searchParams;
+    state.cat = sp.get('cat') && categoryList().includes(sp.get('cat')) ? sp.get('cat') : 'Todos';
+    state.term = sp.get('q') || '';
+    state.fav = sp.get('fav') === '1';
+    state.faixa = sp.get('faixa') || '';
+    state.occasion = sp.get('ocasiao') || '';
+    state.sort = sp.get('ordem') || (state.term ? 'relevancia' : 'menor');
+    state.touched = !!sp.get('ordem');
+    state.page = 1;
+    syncControls();
+  }
+
+  function writeUrl() {
+    const sp = new URLSearchParams();
+    if (state.cat !== 'Todos') sp.set('cat', state.cat);
+    if (state.term) sp.set('q', state.term);
+    if (state.fav) sp.set('fav', '1');
+    if (state.faixa !== '') sp.set('faixa', state.faixa);
+    if (state.occasion) sp.set('ocasiao', state.occasion);
+    if (state.touched) sp.set('ordem', state.sort);
+    const qs = sp.toString();
+    history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
+  }
+
+  function syncControls() {
+    q.value = state.term;
+    $('#searchBox').classList.toggle('has-value', !!state.term);
+    sortSel.value = state.sort;
+    faixaSel.value = state.faixa;
+  }
+
+  /** aplica filtros vindos de links, busca e cartões de categoria */
+  function route(patch, scroll) {
+    Object.assign(state, { cat: 'Todos', term: '', fav: false, faixa: '', occasion: '', touched: false }, patch, { page: 1 });
+    if (!state.touched) state.sort = state.term ? 'relevancia' : 'menor';
+    syncControls();
+    render();
+    if (scroll) scrollToCatalog();
+  }
+
+  function scrollToCatalog() {
+    $('#catalogo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function filtered() {
+    let list;
+    let order = null;
+    if (state.term) {
+      const res = search(state.term);
+      list = res.items;
+      order = new Map(list.map((p, i) => [p.id, i]));
+    } else list = PRODUCTS.slice();
+
+    if (state.cat !== 'Todos') list = list.filter((p) => p.category === state.cat);
+    if (state.fav) list = list.filter((p) => Brava.isFavorite(p));
+    if (state.faixa !== '' && faixas[state.faixa]) {
+      const [, min, max] = faixas[state.faixa];
+      list = list.filter((p) => { const v = priceNum(p.price); return v >= min && (max === Infinity ? true : v <= max); });
+    }
+    if (state.occasion) {
+      const rule = (CFG.presentes || []).find((r) => r.id === state.occasion);
+      if (rule) { const ids = new Set(occasionProducts(rule).map((p) => p.id)); list = list.filter((p) => ids.has(p.id)); }
+    }
+
+    const price = (p) => priceNum(p.price);
+    const sorters = {
+      menor: (a, b) => price(a) - price(b) || a.name.localeCompare(b.name, 'pt-BR'),
+      maior: (a, b) => price(b) - price(a),
+      novos: (a, b) => b.id - a.id,
+      az: (a, b) => a.name.localeCompare(b.name, 'pt-BR'),
+      relevancia: (a, b) => (order ? (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999) : price(a) - price(b)),
+    };
+    return list.sort(sorters[state.sort] || sorters.menor);
   }
 
   function renderChips() {
-    const favCount = Brava.getFavorites().size;
-    const catsHtml = categories.map((c) => `
-      <button class="chip ${!state.showFavorites && c === state.active ? 'active' : ''}" data-cat="${esc(c)}">
-        ${esc(c)} <span class="n">${c === 'Todos' ? PRODUCTS.length : countFor(c)}</span>
-      </button>`).join('');
-
-    const favChip = `
-      <button class="chip fav ${state.showFavorites ? 'active' : ''}" data-fav="1">
-        ${heartIcon(state.showFavorites)} Favoritos ${favCount ? `<span class="n">${favCount}</span>` : ''}
-      </button>`;
-
-    chipRow.innerHTML = catsHtml + favChip;
-
-    chipRow.querySelectorAll('[data-cat]').forEach((b) => {
-      b.onclick = () => { state.active = b.dataset.cat; state.showFavorites = false; renderChips(); render(); };
-    });
-    chipRow.querySelector('[data-fav]').onclick = () => {
-      state.showFavorites = !state.showFavorites;
-      renderChips();
-      render();
-    };
+    const cats = ['Todos', ...categoryList()];
+    const favN = Brava.getFavorites().size;
+    $('#chips').innerHTML = cats.map((c) => `
+      <button type="button" class="chip ${!state.fav && state.cat === c ? 'on' : ''}" data-cat="${esc(c)}" aria-pressed="${!state.fav && state.cat === c}">
+        ${esc(c)} <span class="n">${c === 'Todos' ? PRODUCTS.length : PRODUCTS.filter((p) => p.category === c).length}</span>
+      </button>`).join('') + `
+      <button type="button" class="chip chip-fav ${state.fav ? 'on' : ''}" data-favs aria-pressed="${state.fav}">${I.heart(state.fav)} Favoritos${favN ? ` <span class="n">${favN}</span>` : ''}</button>`;
   }
 
-  function sortList(list) {
-    const l = [...list];
-    if (state.sort === 'menor') l.sort((a, b) => priceNumber(a.price) - priceNumber(b.price));
-    else if (state.sort === 'maior') l.sort((a, b) => priceNumber(b.price) - priceNumber(a.price));
-    else if (state.sort === 'az') l.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-    return l;
-  }
-
-  function cardHtml(p) {
-    const i = PRODUCTS.indexOf(p);
-    const fav = isFavorite(p);
-    const list = qtyTiers(p);
-    const tiers = list.map((t, idx) => `
-      <div class="tier ${idx === list.length - 1 && list.length > 1 ? 'best' : ''}"><span>${t.qty}+ un.</span><strong>${esc(t.price)}</strong></div>`).join('');
-
-    return `
-      <article class="card">
-        <a class="photo" href="produto.html?id=${i}" aria-label="Ver detalhes de ${esc(p.name)}">
-          <img loading="lazy" src="assets/${p.image}" alt="${esc(p.name)}" onerror="this.style.display='none'">
-          <span class="tag"><span>${esc(p.category)}</span></span>
-        </a>
-        <button class="fav-btn ${fav ? 'active' : ''}" data-fav-toggle="${i}" aria-pressed="${fav}" aria-label="Favoritar ${esc(p.name)}">
-          ${heartIcon(fav)}
-        </button>
-        <div class="body">
-          <h3>${esc(p.name)}</h3>
-          <div class="price">${esc(p.price)}</div>
-          <div class="unit-label">valor unitário</div>
-          ${tiers ? `<div class="tiers">${tiers}</div><div class="tiers-note">Desconto por quantidade válido para pagamento via Pix</div>` : ''}
-          <div class="actions">
-            <a class="action details" href="produto.html?id=${i}">Ver detalhes</a>
-            <a class="action wa" target="_blank" rel="noopener" href="${waLink(p, WA)}">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.7 14.2c-.2.6-1.4 1.2-2 1.3-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5.2.6.7 1.9.8 2 .1.2.1.4 0 .6-.6 1.2-1.2 1.1-.6 2 .9 1.6 1.7 2.1 3.1 2.8.2.1.4.1.5-.1.2-.2.7-.8.9-1.1.2-.3.4-.2.6-.1.2.1 1.5.7 1.8.9.3.1.5.2.5.4.1.2.1.7-.1 1.2Z"/></svg>
-              Pedir
-            </a>
-          </div>
-        </div>
-      </article>`;
+  function renderActive() {
+    const pills = [];
+    if (state.term) pills.push(['term', `Busca: ${state.term}`]);
+    if (state.cat !== 'Todos' && !state.fav) pills.push(['cat', state.cat]);
+    if (state.faixa !== '' && faixas[state.faixa]) pills.push(['faixa', faixas[state.faixa][0]]);
+    if (state.occasion) { const r = (CFG.presentes || []).find((x) => x.id === state.occasion); if (r) pills.push(['occasion', `Presente: ${r.titulo}`]); }
+    const el = $('#active');
+    el.hidden = !pills.length;
+    el.innerHTML = pills.map(([k, t]) => `<button type="button" class="pill" data-rm="${k}">${esc(t)}${I.close}<span class="sr">remover filtro</span></button>`).join('') +
+      (pills.length > 1 ? '<button type="button" class="pill-clear" data-clear>Limpar tudo</button>' : '');
   }
 
   function render() {
-    const term = state.term.trim().toLowerCase();
-    let list = PRODUCTS.filter((p) => {
-      const matchCat = state.active === 'Todos' || p.category === state.active;
-      const matchTerm = !term || (`${p.name} ${p.category} ${p.description || ''}`).toLowerCase().includes(term);
-      const matchFav = !state.showFavorites || isFavorite(p);
-      return matchCat && matchTerm && matchFav;
-    });
-    list = sortList(list);
-
-    count.textContent = `${list.length} produto${list.length === 1 ? '' : 's'}`;
-    empty.hidden = !!list.length;
-    grid.innerHTML = list.map(cardHtml).join('');
-
-    grid.querySelectorAll('[data-fav-toggle]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const p = PRODUCTS[Number(btn.dataset.favToggle)];
-        const nowFav = toggleFavorite(p);
-        btn.classList.toggle('active', nowFav);
-        btn.setAttribute('aria-pressed', String(nowFav));
-        btn.innerHTML = heartIcon(nowFav);
-        toast(nowFav ? 'Adicionado aos favoritos' : 'Removido dos favoritos', heartIcon(nowFav));
-        renderChips();
-        if (state.showFavorites && !nowFav) render();
-      });
-    });
+    const list = filtered();
+    const shown = list.slice(0, state.page * PAGE);
+    $('#count').textContent = `${list.length} produto${list.length === 1 ? '' : 's'}${state.fav ? ' nos favoritos' : ''}`;
+    $('#empty').hidden = !!list.length;
+    $('#grid').innerHTML = shown.map((p) => cardHtml(p)).join('');
+    const rest = list.length - shown.length;
+    $('#moreWrap').hidden = rest <= 0;
+    $('#moreBtn').textContent = `Mostrar mais ${Math.min(rest, PAGE)} de ${rest}`;
+    renderChips();
+    renderActive();
+    writeUrl();
+    Brava.reveal();
+    $('#grid').querySelectorAll('.card').forEach((c, i) => { c.style.setProperty('--i', String(Math.min(i % PAGE, 8))); });
   }
 
+  /* ---------- eventos do catálogo ---------- */
+  $('#chips').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-cat]');
+    const f = e.target.closest('[data-favs]');
+    if (c) { state.cat = c.dataset.cat; state.fav = false; state.page = 1; render(); }
+    if (f) { state.fav = !state.fav; state.page = 1; render(); }
+  });
+  $('#active').addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) {
+      const k = rm.dataset.rm;
+      if (k === 'term') { state.term = ''; q.value = ''; }
+      if (k === 'cat') state.cat = 'Todos';
+      if (k === 'faixa') { state.faixa = ''; faixaSel.value = ''; }
+      if (k === 'occasion') state.occasion = '';
+      if (!state.touched) state.sort = state.term ? 'relevancia' : 'menor';
+      syncControls(); state.page = 1; render();
+    }
+    if (e.target.closest('[data-clear]')) route({});
+  });
   q.addEventListener('input', () => {
-    state.term = q.value;
-    searchBox.classList.toggle('has-value', !!q.value);
+    state.term = q.value.trim();
+    if (!state.touched) state.sort = state.term ? 'relevancia' : 'menor';
+    sortSel.value = state.sort;
+    $('#searchBox').classList.toggle('has-value', !!q.value);
+    state.page = 1;
     render();
   });
-  clearBtn.addEventListener('click', () => {
-    q.value = '';
-    state.term = '';
-    searchBox.classList.remove('has-value');
-    q.focus();
-    render();
-  });
-  sortSelect.addEventListener('change', () => { state.sort = sortSelect.value; render(); });
+  $('#clearSearch').addEventListener('click', () => { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
+  sortSel.addEventListener('change', () => { state.sort = sortSel.value; state.touched = true; state.page = 1; render(); });
+  faixaSel.addEventListener('change', () => { state.faixa = faixaSel.value; state.page = 1; render(); });
+  $('#resetFilters').addEventListener('click', () => route({}));
+  $('#moreBtn').addEventListener('click', () => { state.page += 1; render(); });
+  document.addEventListener('brava:fav', () => { renderChips(); if (state.fav) render(); });
 
-  document.querySelector('#resetFilters')?.addEventListener('click', () => {
-    state.active = 'Todos';
-    state.showFavorites = false;
-    state.term = '';
-    q.value = '';
-    searchBox.classList.remove('has-value');
-    renderChips();
-    render();
+  /* links internos para o catálogo não recarregam a página */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || !/(^|\/)(index\.html)?$/.test(url.pathname)) return;
+    const raw = a.getAttribute('href') || '';
+    if (!raw.includes('?') && !url.hash) return; // link simples para a página inicial
+    e.preventDefault();
+    if (raw.includes('?')) { readUrl(url); render(); }
+    history.replaceState(null, '', location.pathname + location.search + url.hash);
+    (url.hash ? $(url.hash) : document.body)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
+  document.addEventListener('brava:route', (e) => { readUrl(e.detail); render(); scrollToCatalog(); });
+
+  /* ---------- dados estruturados da lista de produtos ---------- */
+  Brava.setLd('ld-list', {
+    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Catálogo Brava Canecas',
+    itemListElement: PRODUCTS.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: Brava.productLd(p) })),
   });
 
-  Brava.mountFloatStack();
-  renderChips();
+  /* ---------- início ---------- */
+  initHero();
+  renderCategories();
+  renderRail('#destGrid', (CFG.destaques || []).map(byId).filter(Boolean));
+  renderRail('#newGrid', Brava.newestProducts(), 'Novo');
+  renderGifts();
+  readUrl(new URL(location.href));
   render();
+  Brava.reveal();
+  if (location.search && location.hash === '#catalogo') setTimeout(scrollToCatalog, 80);
 })();
