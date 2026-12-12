@@ -197,7 +197,7 @@ window.PRODUCTS = [
   {
     "id": 8,
     "name": "Caneca com Alça e Interior Colorido",
-    "price": "R$ 49,90",
+    "price": "R$ 42,90",
     "page": 21,
     "category": "Canecas & Kits",
     "image": "colorida-alca-tradicional-capa.webp",
@@ -205,7 +205,7 @@ window.PRODUCTS = [
     "tiers": [
       {
         "qty": 10,
-        "price": "R$ 43,90",
+        "price": "R$ 36,90",
         "label": "A partir de 10 peças"
       }
     ],
