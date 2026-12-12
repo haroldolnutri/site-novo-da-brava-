@@ -375,7 +375,10 @@ window.PRODUCTS = [
     ],
     "description": "1 CANECA DE ALÇA DE CORAÇÃO COLORIDA (ROSA, PRETA, VERMELHA,VERDE E AMARELA) CERÂMICA/ 325ML",
     "gallery": [
-      "colorida-coracao-murilo-azul.webp"
+      "colorida-coracao-murilo-azul.webp",
+      "colorida-alca-coracao-capa.webp",
+      "colorida-alca-coracao-rosa.webp",
+      "colorida-alca-coracao-embalagens.webp"
     ]
   },
   {
