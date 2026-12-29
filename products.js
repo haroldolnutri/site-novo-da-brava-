@@ -1685,6 +1685,42 @@ window.PRODUCTS = [
     "gallery": [
       "xicara-cafe-meu-momento-extra.webp"
     ]
+  },
+  {
+    "id": 73,
+    "name": "Moldura de Pedra Quadrada Personalizada 15 × 15 cm",
+    "price": "R$ 84,90",
+    "category": "Decoração e Papelaria",
+    "image": "moldura-pedra-quadrada-15x15.webp",
+    "tiers": [
+      {
+        "qty": 7,
+        "price": "R$ 77,90",
+        "label": "Acima de 6 peças"
+      }
+    ],
+    "description": "1 MOLDURA DE PEDRA (ARDÓSIA) QUADRADA PERSONALIZADA COM FOTO · 15 × 15 CM · COM SUPORTES",
+    "gallery": [
+      "catalogo-molduras-pedra-quadradas.webp"
+    ]
+  },
+  {
+    "id": 74,
+    "name": "Moldura de Pedra Quadrada Personalizada 20 × 20 cm",
+    "price": "R$ 89,90",
+    "category": "Decoração e Papelaria",
+    "image": "moldura-pedra-quadrada-20x20.webp",
+    "tiers": [
+      {
+        "qty": 6,
+        "price": "R$ 80,90",
+        "label": "Acima de 5 peças"
+      }
+    ],
+    "description": "1 MOLDURA DE PEDRA (ARDÓSIA) QUADRADA PERSONALIZADA COM FOTO · 20 × 20 CM · COM SUPORTES",
+    "gallery": [
+      "catalogo-molduras-pedra-quadradas.webp"
+    ]
   }
 ];
 
