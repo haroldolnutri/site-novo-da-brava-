@@ -1691,18 +1691,20 @@ window.PRODUCTS = [
     "name": "Moldura de Pedra Quadrada Personalizada 15 × 15 cm",
     "price": "R$ 84,90",
     "category": "Decoração e Papelaria",
-    "image": "moldura-pedra-quadrada-15x15.webp",
+    "image": "moldura-pedra-15x15-familia.webp",
     "tiers": [
       {
-        "qty": 7,
+        "qty": 6,
         "price": "R$ 77,90",
-        "label": "Acima de 6 peças"
+        "label": "Acima de 5 peças"
       }
     ],
     "description": "1 MOLDURA DE PEDRA (ARDÓSIA) QUADRADA PERSONALIZADA COM FOTO · 15 × 15 CM · COM SUPORTES",
     "gallery": [
-      "catalogo-molduras-pedra-quadradas.webp"
-    ]
+      "moldura-pedra-embalagens-verde.webp",
+      "moldura-pedra-quadrada-15x15.webp"
+    ],
+    "pageImage": "catalogo-molduras-pedra-quadradas.webp"
   },
   {
     "id": 74,
