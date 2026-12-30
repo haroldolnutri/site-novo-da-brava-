@@ -1701,8 +1701,7 @@ window.PRODUCTS = [
     ],
     "description": "1 MOLDURA DE PEDRA (ARDÓSIA) QUADRADA PERSONALIZADA COM FOTO · 15 × 15 CM · COM SUPORTES",
     "gallery": [
-      "moldura-pedra-embalagens-verde.webp",
-      "moldura-pedra-quadrada-15x15.webp"
+      "moldura-pedra-embalagens-verde.webp"
     ],
     "pageImage": "catalogo-molduras-pedra-quadradas.webp"
   },
